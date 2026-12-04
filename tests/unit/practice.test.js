@@ -26,10 +26,24 @@ describe('guided practice time-based hold', () => {
 
 describe('analytics', () => {
   test('aggregate + score', () => {
-    const ag = A.aggregate([{ date: '2026-11-24T10:00:00', minutes: 10, accuracy: 80 }, { date: '2026-11-23T10:00:00', minutes: 5, accuracy: 60 }]);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10);
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 10);
+    const ag = A.aggregate([
+      { date: today.toISOString(), minutes: 10, accuracy: 80 },
+      { date: yesterday.toISOString(), minutes: 5, accuracy: 60 },
+    ]);
     expect(ag.weeklyTotal).toBe(15);
     expect(ag.avgAccuracy).toBe(70);
     expect(A.scoreSession({ pitchAcc: 90, timing: 80, holdRatio: 80, stability: 80, completion: 100 })).toBeGreaterThan(80);
+  });
+
+  test('sessions older than the 7-day window are excluded from weeklyTotal', () => {
+    const old = new Date();
+    old.setDate(old.getDate() - 10);
+    const ag = A.aggregate([{ date: old.toISOString(), minutes: 30, accuracy: 90 }]);
+    expect(ag.weeklyTotal).toBe(0);
+    expect(ag.monthlyTotal).toBe(30);
   });
 });
 
